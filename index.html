@@ -158,10 +158,11 @@ function createToyStudio(){
   c.globalCompositeOperation="source-over";
  }
  function redraw(){
-  // Draw the current mode and all strokes in one synchronous pass.
-  // Avoid the deferred second clear, which could erase the free-form preview.
+  // Use one synchronous renderer for every mode. This keeps free-form strokes
+  // visible immediately and prevents a delayed frame from clearing the canvas.
   drawBase();
  }
+
  function addBtn(label,fn,active=false){let b=document.createElement("button");b.className="opt"+(active?" active":"");b.textContent=label;b.onclick=fn;modeBox.append(b);return b}
  addBtn("По шаблону",()=>{mode="template";redraw();refreshModes()},true);
  addBtn("Своя форма",()=>{mode="free";redraw();refreshModes()});
