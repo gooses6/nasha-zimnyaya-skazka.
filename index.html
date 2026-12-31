@@ -65,7 +65,7 @@ input[type=range]{width:100%;accent-color:#c3a9ff}
 @media(min-width:650px){#app{max-width:520px;margin:auto;border-left:1px solid #ffffff22;border-right:1px solid #ffffff22}body{background:#090f21}}
 
 #world{position:absolute;inset:0;transform-origin:center center;will-change:transform}
-#cleanToggle{border:1px solid var(--stroke);border-radius:15px;background:var(--glass);padding:0 12px;font:22px Arial,sans-serif;min-width:43px;backdrop-filter:blur(15px)}
+#cleanToggle{border:1px solid var(--stroke);border-radius:15px;background:var(--glass);padding:0 10px;font:12px Arial,sans-serif;font-weight:600;white-space:nowrap;min-width:96px;backdrop-filter:blur(15px);box-shadow:0 8px 26px #050b1e55}
 #cleanExit{display:none;position:absolute;z-index:30;top:calc(10px + env(safe-area-inset-top));right:10px;border:1px solid #ffffff66;border-radius:16px;background:#171d49eF;padding:10px 13px;font:13px Arial,sans-serif}
 #app.clean-view #header,#app.clean-view #toolbar,#app.clean-view #panel{display:none!important}
 #app.clean-view #cleanExit{display:block}
@@ -75,7 +75,7 @@ input[type=range]{width:100%;accent-color:#c3a9ff}
 <body><main id="app">
 <div id="world"><div id="scene" class="night"><img id="photo" alt="Заснеженная рождественская ёлка"><div id="treeTint"></div><div id="garlandTint"></div></div>
 <div id="snow"></div><div id="decorLayer"></div></div>
-<header id="header"><div class="brand"><strong>🎄 Наша зимняя сказка ♡</strong><small>Укрась ёлку и создай своё настроение</small></div><div id="status">🌙 Ночь<br>❄ Снег</div><button id="cleanToggle" type="button" title="Чистый экран">⛶</button></header><button id="cleanExit" type="button">Вернуться к меню</button>
+<header id="header"><div class="brand"><strong>🎄 Наша зимняя сказка ♡</strong><small>Укрась ёлку и создай своё настроение</small></div><div id="status">🌙 Ночь<br>❄ Снег</div><button id="cleanToggle" type="button" title="Чистый экран">⛶ Чистый экран</button></header><button id="cleanExit" type="button">Вернуться к меню</button>
 <div id="toast"></div>
 <section id="panel"><div class="panelhead"><span id="panelTitle">Украшения</span><button id="close" aria-label="Закрыть">×</button></div><div id="panelContent"></div></section>
 <nav id="toolbar">
@@ -132,9 +132,11 @@ if(currentPanel==="decor"){
  let l=document.createElement("label");l.textContent="Размер готовой игрушки";content.append(l);
  let r=document.createElement("input");r.type="range";r.min=60;r.max=150;r.value=100;r.oninput=()=>ornSize=+r.value/100;content.append(r);
  note("Или создай собственную игрушку в мастерской ниже.");
- let customLabel=document.createElement("label");customLabel.textContent="Размер нарисованной игрушки";content.append(customLabel);
- let customRange=document.createElement("input");customRange.type="range";customRange.min=50;customRange.max=200;customRange.step=5;customRange.value=selected&&selected.type==="custom"?Math.round((selected.scale||1)*100):100;customRange.disabled=!(selected&&selected.type==="custom");customRange.oninput=()=>{if(selected&&selected.type==="custom"){selected.scale=+customRange.value/100;selected.el.style.transform=`translate(-50%,-50%) scale(${selected.scale})`;customValue.textContent=customRange.value+"%"}};content.append(customRange);
- let customValue=document.createElement("div");customValue.className="note";customValue.textContent=selected&&selected.type==="custom"?customRange.value+"%":"Сначала выбери нарисованную игрушку на ёлке.";content.append(customValue);
+ let customLabel=document.createElement("label");customLabel.textContent="Размер выбранной игрушки";content.append(customLabel);
+ let customRange=document.createElement("input");customRange.type="range";customRange.min=50;customRange.max=200;customRange.step=5;customRange.value=selected?Math.round((selected.scale||1)*100):100;customRange.disabled=!selected;
+ let customValue=document.createElement("div");customValue.className="note";customValue.textContent=selected?customRange.value+"%":"Сначала выбери свою игрушку на ёлке.";
+ customRange.oninput=()=>{if(selected){selected.scale=+customRange.value/100;let art=selected.el.firstElementChild;if(art)art.style.transform=`scale(${selected.scale})`;customValue.textContent=customRange.value+"%"}};
+ customRange.onchange=()=>{if(selected)queueSave()};content.append(customRange,customValue);
  let del=document.createElement("button");del.className="opt";del.textContent="⌫ Удалить выбранную игрушку";del.onclick=deleteSelected;content.append(del);
  createToyStudio();
 }
@@ -218,38 +220,45 @@ function createToyStudio(){
  function moveDraw(e){
   if(!activeStroke)return;
   e.preventDefault();
-  activeStroke.points.push(point(e));
+  const samples=(e.getCoalescedEvents&&e.getCoalescedEvents())||[e];
+  samples.forEach(sample=>activeStroke.points.push(point(sample)));
   redraw();
  }
- function stopDraw(e){if(e)e.preventDefault();activeStroke=null;}
+ function stopDraw(e){if(e&&e.preventDefault)e.preventDefault();if(activeStroke){activeStroke=null;redraw();}}
  canvas.addEventListener("pointerdown",beginDraw,{passive:false});
  canvas.addEventListener("pointermove",moveDraw,{passive:false});
  canvas.addEventListener("pointerup",stopDraw,{passive:false});
  canvas.addEventListener("pointercancel",stopDraw,{passive:false});
  canvas.addEventListener("lostpointercapture",stopDraw);
- // Fallback for mobile browsers without reliable Pointer Events.
- canvas.addEventListener("touchstart",e=>{if(activeStroke)return;const t=e.changedTouches[0];beginDraw({preventDefault:()=>e.preventDefault(),pointerId:1,clientX:t.clientX,clientY:t.clientY})},{passive:false});
- canvas.addEventListener("touchmove",e=>{if(!activeStroke)return;const t=e.changedTouches[0];moveDraw({preventDefault:()=>e.preventDefault(),clientX:t.clientX,clientY:t.clientY})},{passive:false});
- canvas.addEventListener("touchend",e=>stopDraw(e),{passive:false});
+
  content.append(wrap);redraw();
 }
-function createDecoration(type,x,y,customData=null,meta={}){let el=document.createElement("div");el.className="deco "+type;el.style.left=x+"%";el.style.top=y+"%";let itemColor=meta.color||ornamentColor;el.style.setProperty("--color",itemColor);el.style.setProperty("--glow",itemColor);let itemScale=meta.scale||ornSize;el.style.transform=`translate(-50%,-50%) scale(${itemScale})`;let art;if(type==="custom"){art=document.createElement("img");art.src=customData;art.style.width="100%";art.style.height="100%";art.style.objectFit="contain";art.draggable=false;}else{art=document.createElement("div");art.className="art";let icons={star:"✦",bow:"🎀",flake:"❄",heart:"♥",candy:"🍬",bell:"🔔",gift:"🎁"};if(type==="ball"){art.textContent="";}else{art.textContent=icons[type]||"✦";if(type==="heart")art.style.color=itemColor;}}el.append(art);if(type==="ball"){art.style.background=`radial-gradient(circle at 30% 22%,#fff 0 5%,#ffffff88 13%,transparent 28%),radial-gradient(circle at 38% 30%,${itemColor},#62122f 95%)`;art.style.border="2px solid #ffffffc9";art.style.borderRadius="50%";art.style.width="72%";art.style.height="72%";art.style.boxShadow=`inset -5px -6px 8px #0006,0 0 9px ${itemColor}`;}
+function createDecoration(type,x,y,customData=null,meta={}){let el=document.createElement("div");el.className="deco "+type;el.style.left=x+"%";el.style.top=y+"%";let itemColor=meta.color||ornamentColor;el.style.setProperty("--color",itemColor);el.style.setProperty("--glow",itemColor);let itemScale=meta.scale||ornSize;el.style.transform="translate(-50%,-50%)";let art;if(type==="custom"){art=document.createElement("img");art.src=customData;art.style.width="100%";art.style.height="100%";art.style.objectFit="contain";art.draggable=false;}else{art=document.createElement("div");art.className="art";let icons={star:"✦",bow:"🎀",flake:"❄",heart:"♥",candy:"🍬",bell:"🔔",gift:"🎁"};if(type==="ball"){art.textContent="";}else{art.textContent=icons[type]||"✦";if(type==="heart")art.style.color=itemColor;}}art.style.transform=`scale(${itemScale})`;el.append(art);if(type==="ball"){art.style.background=`radial-gradient(circle at 30% 22%,#fff 0 5%,#ffffff88 13%,transparent 28%),radial-gradient(circle at 38% 30%,${itemColor},#62122f 95%)`;art.style.border="2px solid #ffffffc9";art.style.borderRadius="50%";art.style.width="72%";art.style.height="72%";art.style.boxShadow=`inset -5px -6px 8px #0006,0 0 9px ${itemColor}`;}
 let author=meta.author||currentAuthor||"Гость";let caption=document.createElement("span");caption.className="caption";caption.textContent=author;el.append(caption);
 let item={el,type,x,y,scale:itemScale,size:itemScale,color:itemColor,customData,author,ownerId:meta.remote?(meta.ownerId||null):localOwnerId,id:meta.id||((crypto.randomUUID&&crypto.randomUUID())||("toy-"+Date.now()+"-"+Math.random().toString(16).slice(2)))};el.addEventListener("pointerdown",e=>{e.preventDefault();if(item.ownerId!==localOwnerId){toast("Это чужая игрушка — менять её может только автор");return;}selected=item;document.querySelectorAll(".deco").forEach(n=>n.classList.remove("selected"));el.classList.add("selected");let rect=decorLayer.getBoundingClientRect(),startX=e.clientX,startY=e.clientY,sx=item.x,sy=item.y;el.setPointerCapture(e.pointerId);function move(ev){item.x=Math.max(2,Math.min(98,sx+(ev.clientX-startX)/rect.width*100));item.y=Math.max(2,Math.min(98,sy+(ev.clientY-startY)/rect.height*100));el.style.left=item.x+"%";el.style.top=item.y+"%"}function end(){el.removeEventListener("pointermove",move);el.removeEventListener("pointerup",end);queueSave()}el.addEventListener("pointermove",move);el.addEventListener("pointerup",end)});decorLayer.append(el);ornaments.push(item);if(!meta.remote){selected=item;el.classList.add("selected");}if(!loadingRemote)queueSave();}
 let pendingTap=false;$("#scene").addEventListener("click",e=>{if(!selectedType && !customToyData)return;let r=$("#scene").getBoundingClientRect();let x=(e.clientX-r.left)/r.width*100,y=(e.clientY-r.top)/r.height*100;if(y<14||y>91){toast("Размещай украшения на ёлке");return}let entered=prompt("Имя или ник для этой игрушки:",currentAuthor||"");if(entered===null)return;let toyAuthor=entered.trim().slice(0,32)||"Гость";currentAuthor=toyAuthor;try{localStorage.setItem("winter_tree_author",currentAuthor)}catch(e){}createDecoration(customToyData?"custom":selectedType,x,y,customToyData,{author:toyAuthor});selectedType=null;customToyData=null;toast("Игрушка добавлена — её увидят все посетители")});
 async function deleteSelected(){
- if(!selected||selected.ownerId!==localOwnerId){selected=null;toast("Можно удалять только свои игрушки");return;}
+ if(!selected||selected.ownerId!==localOwnerId){selected=null;toast("Сначала выбери свою игрушку на ёлке");return;}
  const target=selected;
  if(!DB_READY){target.el.remove();ornaments=ornaments.filter(o=>o!==target);selected=null;queueSave();toast("Игрушка удалена");return;}
+ // Убираем игрушку с экрана сразу, не заставляя ждать облачное сохранение.
  clearTimeout(syncTimer);syncTimer=null;
+ target.el.remove();ornaments=ornaments.filter(o=>o!==target);selected=null;
+ saveLocal();lastLocalChange=Date.now();
+ toast("Удаляю игрушку…");
  try{
-  while(savingShared) await new Promise(resolve=>setTimeout(resolve,100));
-  const res=await fetch(SUPABASE_URL+"/rest/v1/rpc/delete_tree_decoration",{method:"POST",headers:{"Content-Type":"application/json","apikey":SUPABASE_ANON_KEY},body:JSON.stringify({p_decoration_id:target.id,p_owner_id:localOwnerId})});
+  const res=await fetch(SUPABASE_URL+"/rest/v1/rpc/delete_tree_decoration",{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json","apikey":SUPABASE_ANON_KEY,"Authorization":"Bearer "+SUPABASE_ANON_KEY,"Accept":"application/json"},body:JSON.stringify({p_decoration_id:target.id,p_owner_id:localOwnerId})});
   if(!res.ok)throw new Error("HTTP "+res.status+": "+await res.text());
-  target.el.remove();ornaments=ornaments.filter(o=>o!==target);selected=null;
-  saveLocal();lastLocalChange=Date.now();lastRemoteSnapshot=JSON.stringify(ornamentSnapshot());
-  toast("Игрушка удалена");
- }catch(e){console.warn("Delete failed",e);toast("Не получилось удалить: "+(e.message||"ошибка связи"));}
+  const result=await res.json();
+  if(result!==true)throw new Error("База не подтвердила удаление. Проверь SQL-функцию delete_tree_decoration в Supabase.");
+  lastRemoteSnapshot=JSON.stringify(ornamentSnapshot());
+  toast("Игрушка удалена из общей ёлки");
+ }catch(e){
+  console.warn("Delete failed",e);
+  toast("Не получилось удалить: "+(e.message||"ошибка связи"));
+  // Возвращаем актуальное состояние из базы, если сервер отклонил удаление.
+  await loadShared();
+ }
 }
 function resetAll(){const mine=ornaments.filter(o=>o.ownerId===localOwnerId);mine.forEach(o=>o.el.remove());ornaments=ornaments.filter(o=>o.ownerId!==localOwnerId);selected=null;clearDraw();queueSave();toast("Твои игрушки удалены; чужие остались на месте")}
 function clearDraw(){}
