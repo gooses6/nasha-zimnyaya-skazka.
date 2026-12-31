@@ -1,5 +1,4 @@
 "$schema" = "https://open-api.netlify.com/netlify.schema.json"
 
 [build]
-  command = "unzip -o Winter_Tree_Lake_Option3_V2_Resize_Drawing.zip -d dist"
-  publish = "dist"
+  publish = "site"
