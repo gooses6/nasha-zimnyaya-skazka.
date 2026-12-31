@@ -220,7 +220,20 @@ function createDecoration(type,x,y,customData=null,meta={}){let el=document.crea
 let author=meta.author||currentAuthor||"Гость";let caption=document.createElement("span");caption.className="caption";caption.textContent=author;el.append(caption);
 let item={el,type,x,y,scale:itemScale,size:itemScale,color:itemColor,customData,author,ownerId:meta.remote?(meta.ownerId||null):localOwnerId,id:meta.id||((crypto.randomUUID&&crypto.randomUUID())||("toy-"+Date.now()+"-"+Math.random().toString(16).slice(2)))};el.addEventListener("pointerdown",e=>{e.preventDefault();if(item.ownerId!==localOwnerId){toast("Это чужая игрушка — менять её может только автор");return;}selected=item;document.querySelectorAll(".deco").forEach(n=>n.classList.remove("selected"));el.classList.add("selected");let rect=decorLayer.getBoundingClientRect(),startX=e.clientX,startY=e.clientY,sx=item.x,sy=item.y;el.setPointerCapture(e.pointerId);function move(ev){item.x=Math.max(2,Math.min(98,sx+(ev.clientX-startX)/rect.width*100));item.y=Math.max(2,Math.min(98,sy+(ev.clientY-startY)/rect.height*100));el.style.left=item.x+"%";el.style.top=item.y+"%"}function end(){el.removeEventListener("pointermove",move);el.removeEventListener("pointerup",end);queueSave()}el.addEventListener("pointermove",move);el.addEventListener("pointerup",end)});decorLayer.append(el);ornaments.push(item);if(!meta.remote){selected=item;el.classList.add("selected");}if(!loadingRemote)queueSave();}
 let pendingTap=false;$("#scene").addEventListener("click",e=>{if(!selectedType && !customToyData)return;let r=$("#scene").getBoundingClientRect();let x=(e.clientX-r.left)/r.width*100,y=(e.clientY-r.top)/r.height*100;if(y<14||y>91){toast("Размещай украшения на ёлке");return}let entered=prompt("Имя или ник для этой игрушки:",currentAuthor||"");if(entered===null)return;let toyAuthor=entered.trim().slice(0,32)||"Гость";currentAuthor=toyAuthor;try{localStorage.setItem("winter_tree_author",currentAuthor)}catch(e){}createDecoration(customToyData?"custom":selectedType,x,y,customToyData,{author:toyAuthor});selectedType=null;customToyData=null;toast("Игрушка добавлена — её увидят все посетители")});
-function deleteSelected(){if(selected&&selected.ownerId===localOwnerId){selected.el.remove();ornaments=ornaments.filter(o=>o!==selected);selected=null;queueSave();toast("Твоя игрушка удалена")}else{selected=null;toast("Можно удалять только свои игрушки")}}
+async function deleteSelected(){
+ if(!selected||selected.ownerId!==localOwnerId){selected=null;toast("Можно удалять только свои игрушки");return;}
+ const target=selected;
+ if(!DB_READY){target.el.remove();ornaments=ornaments.filter(o=>o!==target);selected=null;queueSave();toast("Игрушка удалена");return;}
+ clearTimeout(syncTimer);syncTimer=null;
+ try{
+  while(savingShared) await new Promise(resolve=>setTimeout(resolve,100));
+  const res=await fetch(SUPABASE_URL+"/rest/v1/rpc/delete_tree_decoration",{method:"POST",headers:{"Content-Type":"application/json","apikey":SUPABASE_ANON_KEY},body:JSON.stringify({p_decoration_id:target.id,p_owner_id:localOwnerId})});
+  if(!res.ok)throw new Error("HTTP "+res.status+": "+await res.text());
+  target.el.remove();ornaments=ornaments.filter(o=>o!==target);selected=null;
+  saveLocal();lastLocalChange=Date.now();lastRemoteSnapshot=JSON.stringify(ornamentSnapshot());
+  toast("Игрушка удалена");
+ }catch(e){console.warn("Delete failed",e);toast("Не получилось удалить: "+(e.message||"ошибка связи"));}
+}
 function resetAll(){const mine=ornaments.filter(o=>o.ownerId===localOwnerId);mine.forEach(o=>o.el.remove());ornaments=ornaments.filter(o=>o.ownerId!==localOwnerId);selected=null;clearDraw();queueSave();toast("Твои игрушки удалены; чужие остались на месте")}
 function clearDraw(){}
 // Общая облачная ёлка Supabase. Используется только публичный ключ; секретные ключи сюда не добавлять.
