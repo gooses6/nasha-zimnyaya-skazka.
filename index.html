@@ -182,9 +182,34 @@ function createToyStudio(){
  action("Повесить на ёлку",()=>{customToyData=canvas.toDataURL("image/png");selectedType="custom";closePanel();toast("Игрушка готова — коснись места на ёлке")});
  function point(e){let r=canvas.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*700,y:(e.clientY-r.top)/r.height*420}}
  canvas.style.touchAction="none";
- canvas.addEventListener("pointerdown",e=>{e.preventDefault();canvas.setPointerCapture(e.pointerId);activeStroke={color:paint,width,erase:eraseMode,points:[point(e)]};strokes.push(activeStroke);redraw()});
- canvas.addEventListener("pointermove",e=>{if(!activeStroke)return;activeStroke.points.push(point(e));redraw()});
- const stop=()=>activeStroke=null;canvas.addEventListener("pointerup",stop);canvas.addEventListener("pointercancel",stop);
+ canvas.style.pointerEvents="auto";
+ canvas.style.display="block";
+ canvas.style.position="relative";
+ canvas.style.zIndex="2";
+ function beginDraw(e){
+  e.preventDefault();
+  try{canvas.setPointerCapture(e.pointerId)}catch(_){}
+  const p=point(e);
+  activeStroke={color:paint,width,erase:eraseMode,points:[p]};
+  strokes.push(activeStroke);
+  redraw();
+ }
+ function moveDraw(e){
+  if(!activeStroke)return;
+  e.preventDefault();
+  activeStroke.points.push(point(e));
+  redraw();
+ }
+ function stopDraw(e){if(e)e.preventDefault();activeStroke=null;}
+ canvas.addEventListener("pointerdown",beginDraw,{passive:false});
+ canvas.addEventListener("pointermove",moveDraw,{passive:false});
+ canvas.addEventListener("pointerup",stopDraw,{passive:false});
+ canvas.addEventListener("pointercancel",stopDraw,{passive:false});
+ canvas.addEventListener("lostpointercapture",stopDraw);
+ // Fallback for mobile browsers without reliable Pointer Events.
+ canvas.addEventListener("touchstart",e=>{if(activeStroke)return;const t=e.changedTouches[0];beginDraw({preventDefault:()=>e.preventDefault(),pointerId:1,clientX:t.clientX,clientY:t.clientY})},{passive:false});
+ canvas.addEventListener("touchmove",e=>{if(!activeStroke)return;const t=e.changedTouches[0];moveDraw({preventDefault:()=>e.preventDefault(),clientX:t.clientX,clientY:t.clientY})},{passive:false});
+ canvas.addEventListener("touchend",e=>stopDraw(e),{passive:false});
  content.append(wrap);redraw();
 }
 function createDecoration(type,x,y,customData=null,meta={}){let el=document.createElement("div");el.className="deco "+type;el.style.left=x+"%";el.style.top=y+"%";let itemColor=meta.color||ornamentColor;el.style.setProperty("--color",itemColor);el.style.setProperty("--glow",itemColor);let itemScale=meta.scale||ornSize;el.style.transform=`translate(-50%,-50%) scale(${itemScale})`;let art;if(type==="custom"){art=document.createElement("img");art.src=customData;art.style.width="100%";art.style.height="100%";art.style.objectFit="contain";art.draggable=false;}else{art=document.createElement("div");art.className="art";let icons={star:"✦",bow:"🎀",flake:"❄",heart:"♥",candy:"🍬",bell:"🔔",gift:"🎁"};if(type==="ball"){art.textContent="";}else{art.textContent=icons[type]||"✦";if(type==="heart")art.style.color=itemColor;}}el.append(art);if(type==="ball"){art.style.background=`radial-gradient(circle at 30% 22%,#fff 0 5%,#ffffff88 13%,transparent 28%),radial-gradient(circle at 38% 30%,${itemColor},#62122f 95%)`;art.style.border="2px solid #ffffffc9";art.style.borderRadius="50%";art.style.width="72%";art.style.height="72%";art.style.boxShadow=`inset -5px -6px 8px #0006,0 0 9px ${itemColor}`;}
