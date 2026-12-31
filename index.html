@@ -137,7 +137,7 @@ function createToyStudio(){
  const c=canvas.getContext("2d");let strokes=[],activeStroke=null,paint="#ff6d9d",width=9;
  function drawBase(){
   c.clearRect(0,0,700,420);
-  if(mode==="free")return;
+  if(mode!=="free"){
   c.save();c.translate(350,205);
   let grad=c.createRadialGradient(-65,-80,10,0,0,210);grad.addColorStop(0,"#fff4d8");grad.addColorStop(.28,paint);grad.addColorStop(1,"#681b55");
   c.fillStyle=grad;c.strokeStyle="#fff4d9";c.lineWidth=9;c.shadowColor=paint;c.shadowBlur=22;
@@ -152,6 +152,7 @@ function createToyStudio(){
   if(shape==="ball"){c.fillStyle="#e8c879";c.fillRect(-28,-126,56,24);c.strokeStyle="#fff0bd";c.strokeRect(-28,-126,56,24);}
   if(shape==="bell"){c.beginPath();c.arc(0,105,18,0,Math.PI*2);c.fillStyle="#f5d477";c.fill();}
   c.restore();
+  }
   c.globalCompositeOperation="source-over";
   strokes.forEach(s=>{c.beginPath();c.globalCompositeOperation=s.erase?"destination-out":"source-over";c.strokeStyle=s.color;c.lineWidth=s.width;c.lineCap="round";c.lineJoin="round";s.points.forEach((p,i)=>i?c.lineTo(p.x,p.y):c.moveTo(p.x,p.y));if(s.points.length===1){c.lineTo(s.points[0].x+0.1,s.points[0].y+0.1)}c.stroke()});
   c.globalCompositeOperation="source-over";
