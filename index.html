@@ -157,7 +157,7 @@ function createToyStudio(){
   strokes.forEach(s=>{c.beginPath();c.globalCompositeOperation=s.erase?"destination-out":"source-over";c.strokeStyle=s.color;c.lineWidth=s.width;c.lineCap="round";c.lineJoin="round";s.points.forEach((p,i)=>i?c.lineTo(p.x,p.y):c.moveTo(p.x,p.y));if(s.points.length===1){c.lineTo(s.points[0].x+0.1,s.points[0].y+0.1)}c.stroke()});
   c.globalCompositeOperation="source-over";
  }
- function redraw(){drawBase()}
+ function redraw(){drawBase(); if(mode==="free"){requestAnimationFrame(()=>{if(mode==="free")drawBase()})}}
  function addBtn(label,fn,active=false){let b=document.createElement("button");b.className="opt"+(active?" active":"");b.textContent=label;b.onclick=fn;modeBox.append(b);return b}
  addBtn("По шаблону",()=>{mode="template";redraw();refreshModes()},true);
  addBtn("Своя форма",()=>{mode="free";redraw();refreshModes()});
