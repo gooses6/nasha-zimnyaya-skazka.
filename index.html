@@ -158,31 +158,9 @@ function createToyStudio(){
   c.globalCompositeOperation="source-over";
  }
  function redraw(){
-  // Repaint the drawing layer after the mode/layout has settled.
+  // Draw the current mode and all strokes in one synchronous pass.
+  // Avoid the deferred second clear, which could erase the free-form preview.
   drawBase();
-  requestAnimationFrame(()=>{
-   if(!canvas.isConnected)return;
-   const w=canvas.width,h=canvas.height;
-   c.clearRect(0,0,w,h);
-   if(mode!=="free"){
-    c.save();c.translate(350,205);
-    let grad=c.createRadialGradient(-65,-80,10,0,0,210);grad.addColorStop(0,"#fff4d8");grad.addColorStop(.28,paint);grad.addColorStop(1,"#681b55");
-    c.fillStyle=grad;c.strokeStyle="#fff4d9";c.lineWidth=9;c.shadowColor=paint;c.shadowBlur=22;c.beginPath();
-    if(shape==="ball"){c.arc(0,18,125,0,Math.PI*2)}
-    else if(shape==="star"){for(let i=0;i<10;i++){let a=-Math.PI/2+i*Math.PI/5,r=i%2?62:140;i?c.lineTo(Math.cos(a)*r,Math.sin(a)*r):c.moveTo(Math.cos(a)*r,Math.sin(a)*r)}c.closePath()}
-    else if(shape==="heart"){c.moveTo(0,125);c.bezierCurveTo(-190,10,-125,-120,-30,-90);c.bezierCurveTo(10,-150,170,-115,145,-15);c.bezierCurveTo(130,45,65,95,0,125)}
-    else if(shape==="bell"){c.moveTo(-110,90);c.quadraticCurveTo(-80,-10,-70,-85);c.quadraticCurveTo(0,-150,70,-85);c.quadraticCurveTo(80,-10,110,90);c.closePath()}
-    else if(shape==="gift"){c.roundRect(-115,-90,230,210,22)}
-    else if(shape==="candy"){c.moveTo(-100,-65);c.lineTo(-155,-120);c.lineTo(-145,-35);c.quadraticCurveTo(-165,0,-145,40);c.lineTo(-155,120);c.lineTo(-95,75);c.quadraticCurveTo(0,120,105,65);c.lineTo(155,120);c.lineTo(145,35);c.quadraticCurveTo(165,0,145,-35);c.lineTo(155,-120);c.lineTo(100,-65);c.quadraticCurveTo(0,-110,-100,-65);c.closePath()}
-    c.fill();c.stroke();c.shadowBlur=0;
-    if(shape==="ball"){c.fillStyle="#e8c879";c.fillRect(-28,-126,56,24);c.strokeStyle="#fff0bd";c.strokeRect(-28,-126,56,24)}
-    if(shape==="bell"){c.beginPath();c.arc(0,105,18,0,Math.PI*2);c.fillStyle="#f5d477";c.fill()}
-    c.restore();
-   }
-   c.globalCompositeOperation="source-over";
-   for(const s of strokes){if(!s.points||!s.points.length)continue;c.beginPath();c.globalCompositeOperation=s.erase?"destination-out":"source-over";c.strokeStyle=s.color||"#ff6d9d";c.lineWidth=s.width||9;c.lineCap="round";c.lineJoin="round";s.points.forEach((pt,i)=>i?c.lineTo(pt.x,pt.y):c.moveTo(pt.x,pt.y));if(s.points.length===1){c.lineTo(s.points[0].x+.1,s.points[0].y+.1)}c.stroke()}
-   c.globalCompositeOperation="source-over";
-  });
  }
  function addBtn(label,fn,active=false){let b=document.createElement("button");b.className="opt"+(active?" active":"");b.textContent=label;b.onclick=fn;modeBox.append(b);return b}
  addBtn("По шаблону",()=>{mode="template";redraw();refreshModes()},true);
