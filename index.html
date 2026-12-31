@@ -63,11 +63,19 @@ input[type=range]{width:100%;accent-color:#c3a9ff}
 .studioActions .opt{flex:1}
 .studioHint{font:11px/1.35 Arial,sans-serif;color:#d9d5ee;margin:7px 0}
 @media(min-width:650px){#app{max-width:520px;margin:auto;border-left:1px solid #ffffff22;border-right:1px solid #ffffff22}body{background:#090f21}}
+
+#world{position:absolute;inset:0;transform-origin:center center;will-change:transform}
+#cleanToggle{border:1px solid var(--stroke);border-radius:15px;background:var(--glass);padding:0 12px;font:22px Arial,sans-serif;min-width:43px;backdrop-filter:blur(15px)}
+#cleanExit{display:none;position:absolute;z-index:30;top:calc(10px + env(safe-area-inset-top));right:10px;border:1px solid #ffffff66;border-radius:16px;background:#171d49eF;padding:10px 13px;font:13px Arial,sans-serif}
+#app.clean-view #header,#app.clean-view #toolbar,#app.clean-view #panel{display:none!important}
+#app.clean-view #cleanExit{display:block}
+#app.clean-view #decorLayer{pointer-events:none}
+#app.clean-view{touch-action:none}
 </style></head>
 <body><main id="app">
-<div id="scene" class="night"><img id="photo" alt="Заснеженная рождественская ёлка"><div id="treeTint"></div><div id="garlandTint"></div></div>
-<div id="snow"></div><div id="decorLayer"></div>
-<header id="header"><div class="brand"><strong>🎄 Наша зимняя сказка ♡</strong><small>Укрась ёлку и создай своё настроение</small></div><div id="status">🌙 Ночь<br>❄ Снег</div></header>
+<div id="world"><div id="scene" class="night"><img id="photo" alt="Заснеженная рождественская ёлка"><div id="treeTint"></div><div id="garlandTint"></div></div>
+<div id="snow"></div><div id="decorLayer"></div></div>
+<header id="header"><div class="brand"><strong>🎄 Наша зимняя сказка ♡</strong><small>Укрась ёлку и создай своё настроение</small></div><div id="status">🌙 Ночь<br>❄ Снег</div><button id="cleanToggle" type="button" title="Чистый экран">⛶</button></header><button id="cleanExit" type="button">Вернуться к меню</button>
 <div id="toast"></div>
 <section id="panel"><div class="panelhead"><span id="panelTitle">Украшения</span><button id="close" aria-label="Закрыть">×</button></div><div id="panelContent"></div></section>
 <nav id="toolbar">
@@ -86,6 +94,15 @@ function toast(t){let x=$("#toast");x.textContent=t;x.classList.add("show");clea
 function setPanel(name){if(currentPanel===name){closePanel();return}currentPanel=name;panel.classList.add("open");document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b.dataset.panel===name));renderPanel()}
 function closePanel(){panel.classList.remove("open");currentPanel="";document.querySelectorAll(".tab").forEach(b=>b.classList.remove("active"))}
 $("#close").onclick=closePanel;
+let cleanView=false,viewScale=1,viewX=0,viewY=0,viewPointer=null;
+function applyView(){$("#world").style.transform=`translate(${viewX}px,${viewY}px) scale(${viewScale})`;}
+function setCleanView(on){cleanView=on;app.classList.toggle("clean-view",on);if(!on){viewScale=1;viewX=0;viewY=0;applyView();}else{closePanel();toast("Перетаскивай ёлку пальцем, чтобы посмотреть нижние части");}}
+$("#cleanToggle").onclick=()=>setCleanView(true);$("#cleanExit").onclick=()=>setCleanView(false);
+app.addEventListener("pointerdown",e=>{if(!cleanView)return;viewPointer={x:e.clientX,y:e.clientY,startX:viewX,startY:viewY,id:e.pointerId};app.setPointerCapture(e.pointerId);});
+app.addEventListener("pointermove",e=>{if(!cleanView||!viewPointer||viewPointer.id!==e.pointerId)return;viewX=viewPointer.startX+(e.clientX-viewPointer.x);viewY=viewPointer.startY+(e.clientY-viewPointer.y);applyView();});
+function endViewDrag(e){if(viewPointer&&viewPointer.id===e.pointerId)viewPointer=null;}
+app.addEventListener("pointerup",endViewDrag);app.addEventListener("pointercancel",endViewDrag);
+app.addEventListener("wheel",e=>{if(!cleanView)return;e.preventDefault();viewScale=Math.max(1,Math.min(3,viewScale*(e.deltaY<0?1.12:.89)));applyView();},{passive:false});
 document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{let n=b.dataset.panel;if(n==="reset"){resetAll();return}if(n==="delete"){deleteSelected();return}setPanel(n)});
 function addOptions(items,fn,active){let box=document.createElement("div");box.className="options";items.forEach(item=>{let b=document.createElement("button");b.className="opt"+(active===item.value?" active":"");b.textContent=item.label;b.onclick=()=>fn(item.value);box.append(b)});content.append(box)}
 function addPalette(){let p=document.createElement("div");p.className="palette";colors.forEach(c=>{let b=document.createElement("button");b.className="swatch";b.style.background=c;b.title=c;b.onclick=()=>{ornamentColor=c;document.querySelectorAll(".swatch").forEach(x=>x.style.outline="");b.style.outline="2px solid white"};p.append(b)});content.append(p)}
